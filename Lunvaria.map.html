@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lunvaria Map</title>
+
+<style>
+body{
+    margin:0;
+    background: rgb(224,239,252);
+    overflow:hidden;
+    user-select:none;
+}
+
+#viewer{
+    width:100vw;
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    cursor:grab;
+    position:relative;
+}
+
+img{
+    transition: transform 0.2s ease;
+    pointer-events:none;
+    user-select:none;
+    -webkit-user-drag:none;
+}
+
+.controls{
+    position:fixed;
+    right:20px;
+    bottom:20px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+button{
+    padding:10px 14px;
+    font-size:18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="viewer">
+    <img 
+        id="map"
+        src="https://i.postimg.cc/157yg5xR/lunvaria-pc-wallpaper.png"
+        draggable="false"
+    >
+</div>
+
+<div class="controls">
+    <button onclick="zoomIn()">+</button>
+    <button onclick="zoomOut()">−</button>
+    <button onclick="resetView()">Reset</button>
+</div>
+
+<script>
+const map = document.getElementById("map");
+const viewer = document.getElementById("viewer");
+
+let scale = 1;
+let posX = 0;
+let posY = 0;
+
+const minScale = 0.5;
+const maxScale = 3;
+
+function update(){
+    limitBounds();
+    map.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+}
+
+function limitBounds(){
+    const rect = viewer.getBoundingClientRect();
+    const imgWidth = map.naturalWidth * scale;
+    const imgHeight = map.naturalHeight * scale;
+
+    const maxX = rect.width / 2;
+    const maxY = rect.height / 2;
+
+    posX = Math.min(Math.max(posX, -imgWidth + maxX), maxX);
+    posY = Math.min(Math.max(posY, -imgHeight + maxY), maxY);
+}
+
+function zoomIn(){
+    scale = Math.min(scale + 0.1, maxScale);
+    update();
+}
+
+function zoomOut(){
+    scale = Math.max(scale - 0.1, minScale);
+    update();
+}
+
+function resetView(){
+    scale = 1;
+    posX = 0;
+    posY = 0;
+    update();
+}
+
+viewer.addEventListener("wheel", function(e){
+    e.preventDefault();
+    scale += -e.deltaY * 0.0015;
+    scale = Math.min(Math.max(minScale, scale), maxScale);
+    update();
+});
+
+let dragging = false;
+let startX, startY;
+
+viewer.addEventListener("mousedown", e=>{
+    dragging = true;
+    startX = e.clientX - posX;
+    startY = e.clientY - posY;
+    viewer.style.cursor="grabbing";
+});
+
+window.addEventListener("mousemove", e=>{
+    if(!dragging) return;
+    posX = e.clientX - startX;
+    posY = e.clientY - startY;
+    update();
+});
+
+window.addEventListener("mouseup", ()=>{
+    dragging=false;
+    viewer.style.cursor="grab";
+});
+
+map.addEventListener("dragstart", e => e.preventDefault());
+document.addEventListener("contextmenu", e => e.preventDefault());
+document.addEventListener("selectstart", e => e.preventDefault());
+
+</script>
+
+</body>
+</html>
